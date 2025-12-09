@@ -1,6 +1,6 @@
 [package]
 name = "tls-helpers"
-version = "0.1.6"
+version = "0.2.0"
 edition = "2021"
 license = "MIT"
 description = "helpers for creating tls tcp connections"
@@ -8,9 +8,9 @@ repository = "https://github.com/wavey-ai/tls-helpers"
 readme = "README.md"
 
 [dependencies]
-pki-types = { package = "rustls-pki-types", version = "1.4.1" }
-rustls = { version = "0.21.0" }
-tokio-rustls = "0.26.0"
-rustls-pemfile = "2"
-tokio = { version = "1.39.2", features = ["net"] }
+pki-types = { package = "rustls-pki-types", version = "1.13.1" }
+rustls = { version = "0.23.35", default-features = false, features = ["std", "ring", "logging"] }
+tokio-rustls = "0.26.1"
+rustls-pemfile = "2.2.0"
+tokio = { version = "1.45.0", features = ["net"] }
 base64 = "0.22.1"

@@ -1,13 +1,16 @@
 use base64::engine::general_purpose::STANDARD as base64_engine;
 use base64::Engine;
 use pki_types::{CertificateDer, PrivateKeyDer};
-use rustls::{Certificate, PrivateKey};
-use rustls_pemfile::{certs, pkcs8_private_keys};
+use rustls_pemfile::{certs, private_key};
 use std::io::{self, Cursor};
 use std::sync::Arc;
-use tokio_rustls::rustls::ServerConfig;
-use tokio_rustls::rustls::{ClientConfig, RootCertStore};
+use tokio_rustls::rustls::crypto::ring;
+use tokio_rustls::rustls::{ClientConfig, RootCertStore, ServerConfig};
 use tokio_rustls::{TlsAcceptor, TlsConnector};
+
+fn install_provider() {
+    let _ = ring::default_provider().install_default();
+}
 
 pub fn from_base64_raw(pem: &str) -> io::Result<Vec<u8>> {
     let cert_bytes = base64_engine
@@ -17,30 +20,23 @@ pub fn from_base64_raw(pem: &str) -> io::Result<Vec<u8>> {
     return cert_bytes;
 }
 
-pub fn certs_from_base64(cert_base64: &str) -> io::Result<Vec<Certificate>> {
+pub fn certs_from_base64(cert_base64: &str) -> io::Result<Vec<CertificateDer<'static>>> {
     let cert_bytes = from_base64_raw(cert_base64)?;
     let mut cursor = Cursor::new(cert_bytes);
-    certs(&mut cursor)
-        .map(|result| result.map(|der| Certificate(der.to_vec())))
-        .collect()
+    certs(&mut cursor).collect()
 }
 
-pub fn privkey_from_base64(privkey_base64: &str) -> io::Result<PrivateKey> {
+pub fn privkey_from_base64(privkey_base64: &str) -> io::Result<PrivateKeyDer<'static>> {
     let key_bytes = from_base64_raw(privkey_base64)?;
     let mut cursor = Cursor::new(key_bytes);
-    let keys = pkcs8_private_keys(&mut cursor)
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "Failed to read private keys"))?;
-    let key = keys
-        .into_iter()
-        .next()
-        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "No private key found"))?;
-    Ok(PrivateKey(key.secret_pkcs8_der().to_vec()))
+    private_key(&mut cursor)?
+        .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "No private key found"))
 }
 
 pub fn tls_connector_from_base64(
     ca_cert_base64: &str,
 ) -> Result<TlsConnector, Box<dyn std::error::Error>> {
+    install_provider();
     let mut root_store = RootCertStore::empty();
     let certs = load_certs_from_base64(ca_cert_base64)?;
     for cert in certs {
@@ -58,6 +54,7 @@ pub fn tls_acceptor_from_base64(
     h1: bool,
     h2: bool,
 ) -> Result<TlsAcceptor, Box<dyn std::error::Error + Send + Sync>> {
+    install_provider();
     let certs = load_certs_from_base64(cert_base64)?;
     let key = load_keys_from_base64(privkey_base64)?;
 
@@ -92,32 +89,6 @@ pub fn load_certs_from_base64(cert_base64: &str) -> io::Result<Vec<CertificateDe
 pub fn load_keys_from_base64(privkey_base64: &str) -> io::Result<PrivateKeyDer<'static>> {
     let key_bytes = from_base64_raw(privkey_base64)?;
     let mut cursor = Cursor::new(key_bytes);
-
-    // Try EC keys first
-    let ec_keys = rustls_pemfile::ec_private_keys(&mut cursor)
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|_| {
-            io::Error::new(io::ErrorKind::InvalidData, "Failed to read EC private keys")
-        })?;
-
-    if let Some(key) = ec_keys.into_iter().next() {
-        return Ok(PrivateKeyDer::from(key));
-    }
-
-    // If no EC keys found, reset cursor and try PKCS8
-    cursor.set_position(0);
-    let pkcs8_keys = pkcs8_private_keys(&mut cursor)
-        .collect::<Result<Vec<_>, _>>()
-        .map_err(|_| {
-            io::Error::new(
-                io::ErrorKind::InvalidData,
-                "Failed to read PKCS8 private keys",
-            )
-        })?;
-
-    pkcs8_keys
-        .into_iter()
-        .next()
-        .map(PrivateKeyDer::from)
+    private_key(&mut cursor)?
         .ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "No private key found"))
 }
