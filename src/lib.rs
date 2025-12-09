@@ -81,12 +81,14 @@ pub fn tls_acceptor_from_base64(
 }
 
 pub fn load_certs_from_base64(cert_base64: &str) -> io::Result<Vec<CertificateDer<'static>>> {
+    install_provider();
     let cert_bytes = from_base64_raw(cert_base64)?;
     let mut cursor = Cursor::new(cert_bytes);
     certs(&mut cursor).collect()
 }
 
 pub fn load_keys_from_base64(privkey_base64: &str) -> io::Result<PrivateKeyDer<'static>> {
+    install_provider();
     let key_bytes = from_base64_raw(privkey_base64)?;
     let mut cursor = Cursor::new(key_bytes);
     private_key(&mut cursor)?
