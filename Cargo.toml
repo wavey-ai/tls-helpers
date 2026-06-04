@@ -8,9 +8,9 @@ repository = "https://github.com/wavey-ai/tls-helpers"
 readme = "README.md"
 
 [dependencies]
-pki-types = { package = "rustls-pki-types", version = "1.13.1" }
-rustls = { version = "0.23.35", default-features = false, features = ["std", "ring", "logging"] }
-tokio-rustls = "0.26.1"
+pki-types = { package = "rustls-pki-types", version = "1.14.1" }
+rustls = { version = "0.23.40", default-features = false, features = ["std", "ring", "logging"] }
+tokio-rustls = "0.26.4"
 rustls-pemfile = "2.2.0"
-tokio = { version = "1.45.0", features = ["net"] }
+tokio = { version = "1.52.3", features = ["net"] }
 base64 = "0.22.1"

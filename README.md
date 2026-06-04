@@ -5,6 +5,7 @@ A Rust library that simplifies working with TLS certificates and keys in base64 
 ## Features
 
 - Load certificates and private keys from base64-encoded strings
+- Accept wrapped base64 input with ASCII whitespace
 - Create TLS connectors with custom CA certificates
 - Create TLS acceptors with support for HTTP/1.x and HTTP/2
 - Built on top of `rustls` for robust TLS implementation
@@ -74,7 +75,7 @@ The library uses standard Rust error handling patterns:
 ## Security Notes
 
 - The library uses `rustls` instead of OpenSSL for improved memory safety
-- Private keys are expected to be in PKCS8 format
+- Private keys can use the PEM key formats supported by `rustls-pemfile`
 - Supports modern TLS versions through `rustls`
 - No support for legacy or insecure protocols
 - Memory containing private keys is zeroed when dropped
