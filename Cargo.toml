@@ -9,8 +9,12 @@ readme = "README.md"
 
 [dependencies]
 pki-types = { package = "rustls-pki-types", version = "1.14.1" }
-rustls = { version = "0.23.40", default-features = false, features = ["std", "ring", "logging"] }
-tokio-rustls = "0.26.4"
+rustls = { version = "0.23.40", default-features = false, features = ["std", "aws_lc_rs", "prefer-post-quantum", "logging"] }
+tokio-rustls = { version = "0.26.4", default-features = false, features = ["aws-lc-rs", "logging", "tls12"] }
 rustls-pemfile = "2.2.0"
 tokio = { version = "1.52.3", features = ["net"] }
 base64 = "0.22.1"
+
+[dev-dependencies]
+rcgen = "0.13"
+tokio = { version = "1.52.3", features = ["macros", "rt-multi-thread", "io-util", "net"] }
